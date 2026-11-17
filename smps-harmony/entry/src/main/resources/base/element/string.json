@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "SMPS Lab 开关电源工程工作台"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "开关电源的学习与设计工作台"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "SMPS Lab"
+    }
+  ]
+}

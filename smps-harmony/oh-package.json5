@@ -1,0 +1,11 @@
+{
+  "modelVersion": "26.0.0",
+  "name": "smpslab",
+  "version": "0.3.0",
+  "description": "SMPS Lab 开关电源工程工作台",
+  "main": "",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {}
+}

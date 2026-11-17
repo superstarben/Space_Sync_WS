@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-level="basic">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SMPS Lab · 开关电源工程工作台</title>
+<meta name="description" content="开关电源学习与设计工作台：学习路径、拓扑图鉴、参数计算器、公式速查。零依赖离线网页。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e15'/%3E%3Cpath d='M6 20h5l3-9 3 12 3-8h6' fill='none' stroke='%233ad9c0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/css/app.css" />
+</head>
+<body>
+
+<!-- ================= 侧栏 ================= -->
+<aside class="sidebar">
+  <a class="brand" href="#/" style="text-decoration:none;color:inherit">
+    <div class="brand-mark">η</div>
+    <div class="brand-txt">
+      <b>SMPS Lab</b>
+      <span>开关电源工程工作台</span>
+    </div>
+  </a>
+
+  <nav class="nav" id="nav"></nav>
+
+  <div class="side-foot">
+    <div>v0.3 · 离线版</div>
+    <div style="margin-top:4px">纯静态 · 无网络请求</div>
+    <div style="margin-top:8px;line-height:1.6">参数为一阶工程估算，量产设计请以器件手册与实测为准。</div>
+  </div>
+</aside>
+
+<!-- ================= 主区 ================= -->
+<div class="main">
+
+  <div class="topbar">
+    <div class="crumb" id="crumb"></div>
+    <div class="topbar-spacer"></div>
+
+    <div class="search-box">
+      <input id="q" type="search" placeholder="搜索拓扑 / 公式…" autocomplete="off" />
+      <div class="search-pop" id="qpop"></div>
+    </div>
+
+    <div class="level-switch" title="入门层讲原理与流程，进阶层展开小信号、损耗与工艺">
+      <button data-lv="basic">入门</button>
+      <button data-lv="pro">进阶</button>
+    </div>
+
+    <button class="btn ghost" id="themeBtn" title="切换主题">☀</button>
+  </div>
+
+  <div class="page" id="app"></div>
+
+  <div class="page" style="padding-top:0">
+    <div class="foot">
+      <b>SMPS Lab</b> · 开关电源工程工作台 —— 拓扑图鉴 / 参数计算 / 公式速查。
+      内容为一阶工程模型与通用工程经验，用于方案对比与初值设定；不构成对任何具体产品的设计保证。
+    </div>
+  </div>
+</div>
+
+<!-- ================= 脚本（普通 script，保证 file:// 双击可用） ================= -->
+<script src="assets/js/calc.js"></script>
+<script src="assets/js/plot.js"></script>
+<script src="data/topologies.js"></script>
+<script src="data/topologies-forward.js"></script>
+<script src="data/topologies-bridge.js"></script>
+<script src="data/formulas.js"></script>
+<script src="data/lessons.js"></script>
+<script src="assets/js/learn.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

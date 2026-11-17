@@ -1,0 +1,62 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\96023\\.ohos\\config\\default_smps-harmony_GbspNjG5s8K0VQ0l_6LaxgWP65--8nj38s4EXfmZHho=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B45DF9D724F6C5F07E8C50604269CCDFA2F3A80FBAD94B2874BF064BB117C04199D91F1888D53CC",
+          "profile": "C:\\Users\\96023\\.ohos\\config\\default_smps-harmony_GbspNjG5s8K0VQ0l_6LaxgWP65--8nj38s4EXfmZHho=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\96023\\.ohos\\config\\default_smps-harmony_GbspNjG5s8K0VQ0l_6LaxgWP65--8nj38s4EXfmZHho=.p12",
+          "storePassword": "0000001B52CC17D1F8AEB8E3CEDA4E86E50EB93C690E03A4BA84BF53F82D024E1BE1505D709AA43DF61B24"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        },
+        "targetSdkVersion": "26.0.0"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ],
+    "capabilities": [
+      {
+        "bundleName": "com.smpslab.workbench",
+        "config": []
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

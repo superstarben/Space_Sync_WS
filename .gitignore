@@ -1,0 +1,26 @@
+# DSH 双机同步工具包自成仓库，不并入工作空间仓库
+_dsh-sync/
+
+# 依赖
+node_modules/
+oh_modules/
+.pnpm-store/
+
+# 构建产物 / 签名包
+dist/
+build/
+*.hap
+*.hsp
+*.app
+
+# IDE 与工具链缓存
+.idea/
+.vscode/
+.hvigor/
+.hvigor-cache/
+*.iml
+
+# 杂项
+*.log
+.DS_Store
+Thumbs.db
