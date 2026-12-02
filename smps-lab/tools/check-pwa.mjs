@@ -27,7 +27,10 @@ const SUB = (process.argv[3] || '').replace(/^\/+|\/+$/g, '');
 const SERVE_ROOT = SUB ? resolve(ROOT, '..') : ROOT;
 const PREFIX = SUB ? `/${SUB}/` : '/';
 const CDP_PORT = PORT + 100;
-const BASE = `http://127.0.0.1:${PORT}${PREFIX}`;
+/* 也可以用环境变量直接验证线上站点（会跳过离线那一组，因为没法在远端断网）：
+ *   SMPS_PWA_URL=https://user.github.io/repo/ node tools/check-pwa.mjs */
+const EXTERNAL = (process.env.SMPS_PWA_URL || '').replace(/\/+$/, '');
+const BASE = EXTERNAL ? EXTERNAL + '/' : `http://127.0.0.1:${PORT}${PREFIX}`;
 const PROFILE = join(tmpdir(), 'smps-pwa-check-profile');
 
 const CANDIDATES = [
@@ -51,9 +54,9 @@ const ok = (label, cond, extra = '') => {
   out.push(`${cond ? 'PASS' : 'FAIL'}  ${label}${extra ? '  ' + extra : ''}`);
 };
 
-/* ---------- 1. 本地服务器 ---------- */
-const server = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), String(PORT), SERVE_ROOT], { stdio: 'ignore' });
-for (let i = 0; i < 40; i++) {
+/* ---------- 1. 本地服务器（验证线上站点时跳过） ---------- */
+const server = EXTERNAL ? null : spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), String(PORT), SERVE_ROOT], { stdio: 'ignore' });
+for (let i = 0; !EXTERNAL && i < 40; i++) {
   try { if ((await fetch(BASE)).ok) break; } catch { /* 还没起来 */ }
   await sleep(150);
 }
@@ -133,24 +136,28 @@ try {
   ok('Service Worker 已激活', swObj.ok && swObj.ready && swObj.state === 'activated', 'state=' + swObj.state);
   ok('预缓存已填充', swObj.entries >= 18, 'entries=' + swObj.entries);
 
-  /* ---------- 3. 断网 ---------- */
-  server.kill();
-  await sleep(600);
-  await rpc('Page.navigate', { url: BASE + 'index.html' });
-  await sleep(2500);
+  /* ---------- 3. 断网（验证线上站点时跳过：远端没法真的断掉） ---------- */
+  if (EXTERNAL) {
+    out.push('SKIP  断网测试（验证线上站点时不可用，请本地跑一遍完整版）');
+  } else {
+    server.kill();
+    await sleep(600);
+    await rpc('Page.navigate', { url: BASE + 'index.html' });
+    await sleep(2500);
 
-  const offline = await evalIn(`
-    (async () => {
-      const len = (document.querySelector('#app') || {}).innerHTML?.length || 0;
-      const nav = document.querySelectorAll('.nav a').length;
-      const r = await fetch('./assets/js/calc.js', { cache: 'no-store' }).catch(() => null);
-      return JSON.stringify({ len, nav, js: r ? r.status : 'network-error' });
-    })()
-  `);
-  const off = JSON.parse(offline);
-  ok('关掉服务器后仍能打开', off.len > 1000, 'app 内容长度=' + off.len);
-  ok('离线时导航完整', off.nav >= 7, 'nav=' + off.nav);
-  ok('离线时脚本可读', off.js === 200, 'calc.js → ' + off.js);
+    const offline = await evalIn(`
+      (async () => {
+        const len = (document.querySelector('#app') || {}).innerHTML?.length || 0;
+        const nav = document.querySelectorAll('.nav a').length;
+        const r = await fetch('./assets/js/calc.js', { cache: 'no-store' }).catch(() => null);
+        return JSON.stringify({ len, nav, js: r ? r.status : 'network-error' });
+      })()
+    `);
+    const off = JSON.parse(offline);
+    ok('关掉服务器后仍能打开', off.len > 1000, 'app 内容长度=' + off.len);
+    ok('离线时导航完整', off.nav >= 7, 'nav=' + off.nav);
+    ok('离线时脚本可读', off.js === 200, 'calc.js → ' + off.js);
+  }
 
   ws.close();
   await fetch(`http://127.0.0.1:${CDP_PORT}/json/close/${target}`).catch(() => {});
@@ -159,7 +166,7 @@ try {
   out.push('ERROR ' + e.message);
 } finally {
   browser.kill();
-  server.kill();
+  if (server) server.kill();
   await sleep(700);
   try { rmSync(PROFILE, { recursive: true, force: true }); } catch { /* Windows 上可能被占用，忽略 */ }
   console.log('');

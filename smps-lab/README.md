@@ -141,19 +141,21 @@ node tools/check-pwa.mjs 9000   # 指定端口
 
 ### 部署到 GitHub Pages
 
-仓库里已经带了 `.github/workflows/pages.yml`，**只需要推一次代码 + 在设置里点一下**，之后每次 push 自动发布。
+仓库里已经带了 `.github/workflows/pages.yml`，**推一次代码 + 在设置里点一下**即可，之后每次 push 自动发布。
 
-**1. 提交并推送**
+> **前提：仓库必须是 public。** GitHub 免费账号不支持从私有仓库发布 Pages（Pro / Team 才支持）。私有仓库想发布，用 Cloudflare Pages 或 Netlify。
+
+**1. 打开仓库设置** → `Settings` → `Pages` → **Source 选 `GitHub Actions`**（不是 `Deploy from a branch`）。
+
+**2. 推送代码**（只有改到 `smps-lab/` 才会触发构建）
 
 ```bash
-git add .github/workflows/pages.yml smps-lab
-git commit -m "PWA + 后台同步 + Pages 部署"
+git add smps-lab .github
+git commit -m "更新站点"
 git push origin main
 ```
 
-**2. 打开仓库设置** → `Settings` → `Pages` → **Source 选 `GitHub Actions`**（不是 `Deploy from a branch`）。
-
-**3. 等一次 Actions 跑完**（`Actions` 标签页，约 1~3 分钟），地址是：
+**3. 等一次 Actions 跑完**（`Actions` 标签页，约 1~2 分钟），地址是：
 
 ```
 https://<你的用户名>.github.io/<仓库名>/
@@ -167,14 +169,28 @@ https://<你的用户名>.github.io/<仓库名>/
 - **顺带发布单文件离线版**：CI 里会跑一次 `tools/build-standalone.mjs`，把它放到 `…/download/smps-lab-standalone.html`，手机上可以直接下这个文件离线看。
 - **没有用 Jekyll**。用 Actions 上传 artifact 的方式发布，文件原样输出，所以不需要 `.nojekyll`，也不会因为下划线开头的文件名被吞掉。
 
-**子路径已验证**。GitHub Pages 的项目站点挂在 `/<仓库名>/` 下，而 PWA 对 `start_url`、`scope`、SW 注册路径、预缓存清单都很敏感。仓库里的路径全是相对写法，本地可以这样复现并验证：
+**子路径已验证，线上也验过**。GitHub Pages 的项目站点挂在 `/<仓库名>/` 下，而 PWA 对 `start_url`、`scope`、SW 注册路径、预缓存清单都很敏感。仓库里的路径全是相对写法，本地可以这样复现：
 
 ```bash
 # 把服务器根目录上移一层，站点位于 /smps-lab/ 子路径下
 node tools/check-pwa.mjs 8140 /smps-lab/
 ```
 
-实测八项全 PASS（含 Service Worker 激活、预缓存 19 条、断网可开），说明挂到 `/<仓库名>/` 下没有问题。
+也可以直接对线上站点跑一遍安装性检查（会跳过断网那一组）：
+
+```bash
+SMPS_PWA_URL=https://superstarben.github.io/Space_Sync_WS/ node tools/check-pwa.mjs
+```
+
+本仓库线上的实测结果：
+
+```
+PASS  页面可打开                  brand=SMPS Lab
+PASS  manifest 可解析             errors=[]
+PASS  满足安装条件                errors=[]
+PASS  Service Worker 已激活       state=activated
+PASS  预缓存已填充                entries=18
+```
 
 **常见问题**
 
