@@ -5,12 +5,22 @@
 ```
 smps-lab/
 ├─ index.html              入口（双击即可打开）
+├─ manifest.webmanifest    PWA 清单（「添加到桌面」用）
+├─ sw.js                   Service Worker（离线缓存）
 ├─ assets/
 │  ├─ css/app.css          深/亮双主题样式
+│  ├─ img/
+│  │  ├─ icon-192.png        桌面图标
+│  │  ├─ icon-512.png        安装 / 启动画面用
+│  │  ├─ icon-maskable-512.png  Android 自适应图标（安全区内缩）
+│  │  ├─ icon-180.png        iOS「添加到主屏幕」图标
+│  │  ├─ shot-phone.png      安装弹窗截图（窄屏）
+│  │  └─ shot-wide.png       安装弹窗截图（宽屏）
 │  └─ js/
 │     ├─ calc.js           计算引擎（纯函数，无 DOM，可在 Node 里单测）
 │     ├─ plot.js           SVG 波形绘图（手写，无图表库）
 │     ├─ learn.js          学习模式：路径、判分、错题队列
+│     ├─ sync.js           多设备同步：IndexedDB 队列 + 前台推送
 │     └─ app.js            hash 路由 + 各视图
 ├─ data/
 │  ├─ lessons.js           12 节课 + 50 道题（预测题 / 检查点 / 数值题）
@@ -18,7 +28,14 @@ smps-lab/
 │  ├─ topologies-forward.js  正激族（正激 / 双管正激 / 推挽）
 │  ├─ topologies-bridge.js   桥式族（半桥 / 全桥 / LLC / 移相全桥）
 │  └─ formulas.js          公式速查（6 组 · 50 条）
-├─ tools/serve.mjs         可选的本地预览服务器
+├─ tools/
+│  ├─ serve.mjs            可选的本地预览服务器
+│  ├─ check-pwa.mjs        PWA 自检（起服务器 → 无头浏览器 → 断网验证）
+│  ├─ sync-server.mjs      同步服务端（零依赖，自建用）
+│  ├─ check-sync.mjs       同步自检（两个浏览器 profile ≈ 两台设备）
+│  └─ build-standalone.mjs 打包成单个 HTML（手机离线用）
+├─ dist/
+│  └─ smps-lab-standalone.html   单文件离线版（构建产物，可随时重建）
 └─ README.md
 ```
 
@@ -42,6 +59,135 @@ smps-lab/
 node tools/serve.mjs        # 默认 http://127.0.0.1:8080
 node tools/serve.mjs 5173   # 指定端口
 ```
+
+**方式三（单文件离线版，给手机用）**：
+
+```bash
+node tools/build-standalone.mjs
+# 输出 dist/smps-lab-standalone.html（约 313 KB，CSS/JS/数据全部内联）
+```
+
+一个文件就是全部：拷到任何设备、用任何浏览器打开即用，不需要服务器、不需要网络。
+
+## 装到手机上（不需要开发者模式、不需要签名）
+
+### 先说结论：为什么原生 HAP 在普通模式下跑不起来
+
+用 DevEco「自动生成签名」得到的是**调试证书**，系统会拦截非开发者模式下的启动：
+
+```
+Debugging application cannot run in non developer mode.
+```
+
+换成**发布证书**也不行——HarmonyOS NEXT 起只允许安装「应用市场分发的包」或「调试证书签名的包」，发布证书签的 HAP 用 `hdc install` 会报 `9568322 应用来源不可信`。也就是说这条路上**代码改不了任何东西**，只有上架应用市场才能让原生应用脱离开发者模式。
+
+如果只是想在自己手机上随时用，下面两条路都不需要开发者模式、不需要签名、不需要审核。
+
+### 路线 A：单文件版 + 添加到桌面（推荐，零配置）
+
+1. 在电脑上运行 `node tools/build-standalone.mjs`，得到 `dist/smps-lab-standalone.html`。
+2. 把这个文件传到手机（微信「文件传输助手」发给自己 / 数据线拷到 `Download` / 云盘），任选其一。
+3. 手机上点开它 → 右上角菜单 →「用浏览器打开」。
+4. 浏览器菜单里选「添加到桌面 / 添加到主屏幕」，桌面就有了一个图标。
+
+之后断网、飞行模式都能用，进度存在浏览器本地。代价是它由浏览器承载，顶部可能有一条地址栏，不是独立的全屏窗口。
+
+### 路线 B：PWA（推荐，装完是独立窗口）
+
+仓库本身就是完整的 PWA，不需要另装任何工具：
+
+| 文件 | 作用 |
+|---|---|
+| `manifest.webmanifest` | 应用名、图标、启动方式（`standalone`）、快捷方式（学习 / 拓扑 / 计算器）、安装弹窗用的截图 |
+| `sw.js` | Service Worker：首次打开把 18 个资源（HTML / CSS / JS / 数据 / 图标）全部预缓存，之后断网也能开；另含 `sync` / `periodicsync` 的后台同步处理 |
+| `assets/img/icon-*.png` | 192 / 512 / maskable-512 / 180（iOS 桌面图标） |
+| `index.html` 底部脚本 | 注册 SW（仅 http/https）、接管 `beforeinstallprompt` 显示「安装」提示条 |
+
+**缓存策略**：页面导航 network-first（联网时永远最新，2.5 s 没响应就回退缓存）；CSS / JS / 数据 / 图标 cache-first（命中即返回）。
+
+**部署**：把 `smps-lab/` 整个目录放到任意 **https** 静态托管——GitHub Pages、Gitee Pages、Cloudflare Pages、Netlify、华为云 OBS / 阿里云 OSS 都可以。放好后用手机打开那个地址，等两秒会出现底部「安装」提示条；或从浏览器菜单选「添加到主屏幕」。装完点桌面图标是**独立窗口**，没有地址栏。
+
+本地验证（localhost 也算安全上下文，可以直接测）：
+
+```bash
+node tools/serve.mjs 8123
+# 浏览器打开 http://127.0.0.1:8123/  → 地址栏右侧出现安装图标
+```
+
+**注意**：
+
+- Service Worker 只在 **https** 或 **localhost / 127.0.0.1** 下工作。用 `http://192.168.x.x:8080` 这种局域网地址打开只能当普通网页，既不会离线缓存，也不会出现安装提示。
+- 改过 CSS / JS / 数据后，要让已安装的旧版本更新，把 `sw.js` 里的 `VERSION` 改一个值（现在是 `smps-lab-v0.5.0` → 改成 `v0.5.1`），下次打开会自动拉新版本并删掉旧缓存。
+- 用 `file://` 双击打开时不会注册 SW（浏览器禁止），这条路径仍然可用，只是没有离线缓存——它本来就不需要网络。
+
+**已实测**（Edge 无头 + CDP，`http://127.0.0.1:8123`）：
+
+```
+PASS  manifest 可解析                      errors=[]
+PASS  可安装（Page.getInstallabilityErrors）  errors=[]
+PASS  Service Worker 已激活                state=activated
+PASS  预缓存已填充                          entries=19
+PASS  关掉服务器后重新打开页面              app 完整渲染、导航 8 项、calc.js 仍返回 200
+```
+
+**自己跑一遍**（会把上面的检查全部重做，并自动起服务器、断网、清理临时文件）：
+
+```bash
+node tools/check-pwa.mjs        # 默认端口 8124
+node tools/check-pwa.mjs 9000   # 指定端口
+```
+
+需要本机装有 Edge 或 Chrome；脚本用 `BROWSER` 环境变量可以指定浏览器路径。
+
+### 部署到 GitHub Pages
+
+仓库里已经带了 `.github/workflows/pages.yml`，**只需要推一次代码 + 在设置里点一下**，之后每次 push 自动发布。
+
+**1. 提交并推送**
+
+```bash
+git add .github/workflows/pages.yml smps-lab
+git commit -m "PWA + 后台同步 + Pages 部署"
+git push origin main
+```
+
+**2. 打开仓库设置** → `Settings` → `Pages` → **Source 选 `GitHub Actions`**（不是 `Deploy from a branch`）。
+
+**3. 等一次 Actions 跑完**（`Actions` 标签页，约 1~3 分钟），地址是：
+
+```
+https://<你的用户名>.github.io/<仓库名>/
+```
+
+本仓库对应：`https://superstarben.github.io/Space_Sync_WS/`
+
+**关于这个 workflow 的三件事**
+
+- **只发布 `smps-lab/`**。工作区里的 `smps-harmony/`、`.smps-sync/` 等不会被公开——`cp -R smps-lab/. _site/` 之后再删掉 `tools/` 与 `dist/`，产物里只有站点本身。
+- **顺带发布单文件离线版**：CI 里会跑一次 `tools/build-standalone.mjs`，把它放到 `…/download/smps-lab-standalone.html`，手机上可以直接下这个文件离线看。
+- **没有用 Jekyll**。用 Actions 上传 artifact 的方式发布，文件原样输出，所以不需要 `.nojekyll`，也不会因为下划线开头的文件名被吞掉。
+
+**子路径已验证**。GitHub Pages 的项目站点挂在 `/<仓库名>/` 下，而 PWA 对 `start_url`、`scope`、SW 注册路径、预缓存清单都很敏感。仓库里的路径全是相对写法，本地可以这样复现并验证：
+
+```bash
+# 把服务器根目录上移一层，站点位于 /smps-lab/ 子路径下
+node tools/check-pwa.mjs 8140 /smps-lab/
+```
+
+实测八项全 PASS（含 Service Worker 激活、预缓存 19 条、断网可开），说明挂到 `/<仓库名>/` 下没有问题。
+
+**常见问题**
+
+| 现象 | 原因 |
+|---|---|
+| 打开是 404 | `Settings → Pages` 的 Source 还是 `Deploy from a branch`；改成 `GitHub Actions` 后重跑一次 workflow |
+| Actions 里看不到 workflow | 只改了子目录但 `paths` 没匹配上；用 `workflow_dispatch` 手动触发一次 |
+| 装不了 / 没有「安装」提示条 | 必须 https（Pages 默认有）；另外 `manifest` 需要可访问，检查 `…/manifest.webmanifest` 是否返回 `application/manifest+json` |
+| 改了内容但页面还是旧的 | 已安装的 PWA 由 SW 缓存兜底，把 `sw.js` 里的 `VERSION` 改个值再推 |
+
+### 那原来的鸿蒙工程呢
+
+`..\smps-harmony\` 里的 ArkWeb 外壳仍然可用：开发者模式下能装、能跑，`hdc install` 与命令行构建的完整流程记在它的 `README.md` 里。只是它受调试签名限制，换机、证书到期、关掉开发者模式都会失效。日常使用建议走上面两条路。
 
 ## 已实现
 
@@ -68,7 +214,60 @@ node tools/serve.mjs 5173   # 指定端口
 4. **收口**：检查点题目判分。选择题点选项即判；数值题输入数值，容差 5 %，答案由同一套 `calc.js` 算出，所以和计算器页永远一致。
 5. **复习**：答错的题进队列（`#/review`），重做答对才消失。队列只收错题——做对的题重复做只是自我安慰。
 
-进度存在浏览器 `localStorage`（键 `smps.learn`），不需要账号、不联网。清空浏览器数据会重置进度。
+进度存在浏览器 `localStorage`（键 `smps.learn`），不需要账号、不联网。清空浏览器数据会重置进度。同时每个答题动作会往 IndexedDB 写一条待同步记录——原因见下一节。
+
+## 多设备同步（可选，自带服务端）
+
+默认不开启，进度只在本机。想「手机答完，电脑上看得到」，需要三件东西：**一个服务端**、**一条离线可排队的队列**、**一个能在页面关掉后继续跑的推送者**。
+
+### 为什么不能只用 localStorage
+
+Service Worker 读不到 `localStorage`。而后台同步恰恰发生在「页面已经关掉」的时候——那时只有 SW 在跑。所以待发送的操作必须写在 **IndexedDB** 里，页面和 SW 都能读。当前设计是：`localStorage` 保存进度快照（页面同步读，逻辑不用改成异步），IndexedDB 保存**操作日志**（`outbox` 待发 / `inbox` 待收）。
+
+### 同步的单位是「一次答题」，不是「整份进度」
+
+每条操作长这样：
+
+```js
+{ id: 'dev-a-1767xxxx-3', qid: 'q101', v: 1, t: 1767012345678, dev: 'dev-a' }
+```
+
+追加式、带时间戳。合并规则只有一条：**同一个 qid 取时间最新的那次**。好处是两台设备同时答同一题也不会互相覆盖，不需要什么 CRDT，也不存在「谁把谁冲掉了」。服务端只做去重（按 `id`）和按 `since` 增量返回。
+
+### 跑起来
+
+```bash
+# 1. 起同步服务端（零依赖，默认 8787）
+node tools/sync-server.mjs
+#    → 打印：地址 http://127.0.0.1:8787  令牌 8f3c1a...
+#    → 数据落在 ../.smps-sync/sync-data.json（刻意放在站点目录之外，
+#       否则静态服务器会把它当普通文件吐出去）
+
+# 2. 打开站点 → 学习路径 → 页面底部「同步到多台设备」
+#    填地址与令牌 → 保存并同步
+
+# 3. 端到端自检（起两个浏览器 profile，等于两台设备）
+node tools/check-sync.mjs
+```
+
+令牌也可用环境变量固定：`SMPS_SYNC_TOKEN=mysecret node tools/sync-server.mjs`。
+
+### 「后台」到底靠什么
+
+| 机制 | 触发时机 | 限制 |
+|---|---|---|
+| `sync`（Background Sync） | 页面在写队列时注册 `smps-sync`；浏览器认为网络可用时唤醒 SW 发送，**页面关掉也生效** | Chromium 系（Chrome / Edge / 三星浏览器）。Safari 与 Firefox 不支持 |
+| `periodicsync`（Periodic Background Sync） | 已安装的 PWA 定期唤醒，拉一次别人的进度 | 同样只有 Chromium；实际间隔由浏览器按「站点互动频率」决定，12 小时只是下限，别指望准时 |
+| 前台即时同步 | 答题后立刻 `fetch`，失败才进队列 | 全平台可用（Safari 只能靠这条） |
+
+一个容易踩死的细节：**`sync` 事件里如果 promise 正常 resolve，Chrome 会认为「同步完成」，直接把这个 tag 删掉** —— 哪怕你根本没发出去。失败时必须 `throw`，浏览器才会保留 tag 并按退避策略重试。`sw.js` 里 `flush()` 因此返回 `'retry'` 而不是 `false`，由事件处理里转成 reject；这一条是自检脚本抓出来的（最初版本就是静默丢队列）。
+
+### 边界
+
+- 没有账号体系。`Bearer` 令牌 + 随机 `dev` id，适合「自己的几台设备」，不适合开放给外部用户。
+- 服务端只存操作日志，没有压缩与清理；每台设备每天几十条量级，一年也就几万条，够用。
+- 同步开启**之前**的旧进度没有时间戳（`t=0`），首次与服务器合并时会被服务器上更新的一条覆盖。要避免就先在一台设备上答一遍再开同步。
+- iOS Safari 没有 Background Sync：能同步，但只在页面打开时进行。
 
 ## 设计取舍
 

@@ -667,6 +667,56 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
   .chart-card svg.chart { min-width: 520px; }
   .steps li { padding-left: 34px; }
 }
+/* ===== 安装提示条（只在浏览器触发 PWA 安装能力时出现；桌面双击 file:// 永不出现） ===== */
+.install-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%) translateY(12px);
+  display: none;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 28px);
+  width: min(460px, calc(100% - 28px));
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--acc-dim);
+  border-radius: 14px;
+  background: var(--panel-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+  z-index: 90;
+  opacity: 0;
+  transition: opacity .22s ease, transform .22s ease;
+}
+.install-hint.show { display: flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+.install-hint .ih-txt { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: var(--tx-2); line-height: 1.5; white-space: nowrap; }
+.install-hint .ih-txt b { color: var(--tx); font-weight: 600; }
+.install-hint .btn { flex: 0 0 auto; padding: 7px 14px; font-size: 13px; }
+.install-hint .ih-x {
+  flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--line-2); background: transparent; color: var(--tx-3);
+  font-size: 15px; line-height: 1; cursor: pointer;
+}
+.install-hint .ih-x:hover { color: var(--tx); background: var(--panel-3); }
+
+/* ===== 同步卡片 ===== */
+.sync-card { margin-top: 18px; }
+.sync-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.sync-row label { flex: 0 0 66px; font-size: 13px; color: var(--tx-2); }
+.sync-row input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--panel-2); color: var(--tx); font: inherit; font-size: 13px;
+}
+.sync-row input:focus { outline: none; border-color: var(--acc); }
+.sync-dev code { font-family: var(--mono); font-size: 12px; color: var(--tx-3); }
+.sync-act { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.sync-state { font-size: 12.5px; color: var(--tx-3); }
+.sync-state.ok { color: var(--good); }
+.sync-state.warn { color: var(--warn); }
+.sync-state.bad { color: var(--bad); }
+.sync-state.dim { color: var(--tx-3); }
+.sync-hint { margin-top: 12px; font-size: 12.5px; line-height: 1.7; color: var(--tx-3); }
+
 @media print {
   .sidebar, .topbar, .hero-actions, .foot { display: none !important; }
   .main { margin: 0; }

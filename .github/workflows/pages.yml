@@ -1,0 +1,59 @@
+name: Deploy SMPS Lab to Pages
+
+# 只发布 smps-lab/ 这个子目录，工作区里的鸿蒙工程等其它内容不会被公开。
+# 首次使用：仓库 Settings → Pages → Source 选 "GitHub Actions"，然后推一次 main。
+# 站点地址：https://<用户名>.github.io/<仓库名>/
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'smps-lab/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 组装站点目录
+        run: |
+          set -e
+          # 单文件离线版是构建产物（.gitignore 忽略），CI 里现场生成，顺便放到站点上供手机下载
+          node smps-lab/tools/build-standalone.mjs
+          mkdir -p _site/download
+          cp -R smps-lab/. _site/
+          rm -rf _site/tools _site/dist
+          cp smps-lab/dist/smps-lab-standalone.html _site/download/
+          echo '--- 发布内容 ---'
+          find _site -maxdepth 1 -mindepth 1 | sort
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

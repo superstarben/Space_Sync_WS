@@ -1,0 +1,74 @@
+{
+  "id": "./",
+  "name": "SMPS Lab · 开关电源工程工作台",
+  "short_name": "SMPS Lab",
+  "description": "开关电源学习与设计工作台：学习路径、拓扑图鉴、参数计算器、公式速查。完全离线，无网络请求。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#0a0e15",
+  "theme_color": "#0a0e15",
+  "categories": ["education", "productivity", "utilities"],
+  "prefer_related_applications": false,
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "icons": [
+    {
+      "src": "assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/img/shot-phone.png",
+      "sizes": "500x940",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "学习路径：12 节课，先做题再看讲解"
+    },
+    {
+      "src": "assets/img/shot-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "拓扑图鉴：10 个拓扑按非隔离 / 隔离分组"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "学习路径",
+      "short_name": "学习",
+      "url": "./index.html#/learn",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "拓扑图鉴",
+      "short_name": "拓扑",
+      "url": "./index.html#/topologies",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "参数计算器",
+      "short_name": "计算",
+      "url": "./index.html#/calculators",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

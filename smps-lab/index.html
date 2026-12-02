@@ -6,6 +6,14 @@
 <title>SMPS Lab · 开关电源工程工作台</title>
 <meta name="description" content="开关电源学习与设计工作台：学习路径、拓扑图鉴、参数计算器、公式速查。零依赖离线网页。" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e15'/%3E%3Cpath d='M6 20h5l3-9 3 12 3-8h6' fill='none' stroke='%233ad9c0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<meta name="theme-color" content="#0a0e15" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/img/icon-180.png" />
+<meta name="application-name" content="SMPS Lab" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="SMPS Lab" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="stylesheet" href="assets/css/app.css" />
 </head>
 <body>
@@ -23,11 +31,10 @@
   <nav class="nav" id="nav"></nav>
 
   <div class="side-foot">
-    <div>v0.3 · 离线版</div>
+    <div>v0.5 · 离线版</div>
     <div style="margin-top:4px">纯静态 · 无网络请求</div>
     <div style="margin-top:8px;line-height:1.6">参数为一阶工程估算，量产设计请以器件手册与实测为准。</div>
-  </div>
-</aside>
+  </div></aside>
 
 <!-- ================= 主区 ================= -->
 <div class="main">
@@ -68,6 +75,60 @@
 <script src="data/formulas.js"></script>
 <script src="data/lessons.js"></script>
 <script src="assets/js/learn.js"></script>
+<script src="assets/js/sync.js"></script>
 <script src="assets/js/app.js"></script>
+
+<!-- 安装到桌面的提示（仅在浏览器支持且未安装时出现） -->
+<div class="install-hint" id="installHint">
+  <div class="ih-txt"><b>装到桌面</b>，离线也能用。</div>
+  <button class="btn primary" id="installBtn">安装</button>
+  <button class="ih-x" id="installX" aria-label="关闭">×</button>
+</div>
+
+<!-- PWA：注册 Service Worker（仅 http/https 生效；file:// 双击打开时自动跳过） -->
+<script>
+(function () {
+  var hint = document.getElementById('installHint');
+  var btn = document.getElementById('installBtn');
+  var x = document.getElementById('installX');
+  var deferred = null;
+  var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+
+  function hideHint() { if (hint) hint.classList.remove('show'); }
+
+  // 已经以独立窗口运行（装过了），什么也不必做
+  if (hint && !standalone) {
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      setTimeout(function () { hint.classList.add('show'); }, 1200);
+    });
+    window.addEventListener('appinstalled', hideHint);
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (!deferred) { hideHint(); return; }
+        deferred.prompt();
+        deferred.userChoice.then(function () { deferred = null; hideHint(); });
+      });
+    }
+    if (x) x.addEventListener('click', hideHint);
+  }
+
+  if (!('serviceWorker' in navigator)) return;
+  var proto = location.protocol;
+  if (proto !== 'http:' && proto !== 'https:') return;
+  var root = document.documentElement;
+  window.addEventListener('load', function () {
+    // updateViaCache:'none' 让浏览器每次绕过 HTTP 缓存检查 sw.js，改 VERSION 后能立刻发现新版本
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function () { root.setAttribute('data-sw', 'ready'); })
+      .catch(function (e) {
+        root.setAttribute('data-sw', 'failed');
+        if (window.console) console.warn('[SMPS] Service Worker 注册失败（不影响使用）:', e);
+      });
+  });
+})();
+</script>
 </body>
 </html>

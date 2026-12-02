@@ -11,10 +11,10 @@
 
   /* ---------------- 进度存储 ---------------- */
   var KEY = 'smps.learn';
-  var db = { q: {}, last: '', seen: 0 };
+  var db = { q: {}, qt: {}, last: '', seen: 0 };
   try {
     var raw = localStorage.getItem(KEY);
-    if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') { db.q = o.q || {}; db.last = o.last || ''; db.seen = o.seen || 0; } }
+    if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') { db.q = o.q || {}; db.qt = o.qt || {}; db.last = o.last || ''; db.seen = o.seen || 0; } }
   } catch (e) { }
 
   function save() {
@@ -135,7 +135,9 @@
         why.hidden = true; locked = false;
       };
       if (db.q[q.id] !== 1) db.q[q.id] = ok ? 1 : 0;
+      db.qt[q.id] = Date.now();
       save();
+      if (S.sync) S.sync.queue(q.id, db.q[q.id], db.qt[q.id]);
       if (onChange) onChange(ok);
     }
 
@@ -284,7 +286,10 @@
       + '每节课不超过 12 分钟，一次学 1~2 节就够。学完 12 节，你已经覆盖了从原理到选型的主干；'
       + '剩下的深度靠「拓扑图鉴」和「参数计算器」自己按需挖掘。</div></div>';
 
+    if (S.sync) h += S.sync.cardHTML();
+
     root.innerHTML = h;
+    if (S.sync) S.sync.bindCard(root);
 
     // 键盘：J / K 上下节
     window.onkeydown = function (e) {
@@ -420,7 +425,23 @@
     window.onkeydown = null;
   }
 
+  /* ---------------- 远端进度合并 ----------------
+     操作是追加式的（qid + 对错 + 时间戳），所以合并规则只有一条：
+     同一个 qid 取时间戳最新的那次。两台设备同时答同一题也不会打架。 */
+  function applyRemote(ops) {
+    var changed = 0;
+    (ops || []).forEach(function (o) {
+      if (!o || !o.qid) return;
+      var curT = db.qt[o.qid] || 0;
+      if (o.t && o.t <= curT) return;
+      if (db.q[o.qid] !== o.v) { db.q[o.qid] = o.v; changed++; }
+      db.qt[o.qid] = o.t || Date.now();
+    });
+    if (changed) save();
+    return changed;
+  }
+
   /* ---------------- 导出 ---------------- */
-  S.learn = { summary: summary, nextLesson: nextLesson, save: save, db: function () { return db; } };
+  S.learn = { summary: summary, nextLesson: nextLesson, save: save, applyRemote: applyRemote, db: function () { return db; } };
   S.learnViews = { learn: pathView, lesson: lessonView, review: reviewView };
 })();

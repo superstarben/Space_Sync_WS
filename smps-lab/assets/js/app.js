@@ -680,6 +680,9 @@
     route();
   }
 
+  // 给 sync.js 用：后台同步把远端进度合并进来以后，重绘当前页
+  S.app = { refresh: route };
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
