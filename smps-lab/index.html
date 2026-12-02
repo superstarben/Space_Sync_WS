@@ -31,7 +31,7 @@
   <nav class="nav" id="nav"></nav>
 
   <div class="side-foot">
-    <div>v0.5 · 离线版</div>
+    <div>v0.5.1 · 离线版</div>
     <div style="margin-top:4px">纯静态 · 无网络请求</div>
     <div style="margin-top:8px;line-height:1.6">参数为一阶工程估算，量产设计请以器件手册与实测为准。</div>
   </div></aside>
@@ -80,55 +80,12 @@
 
 <!-- 安装到桌面的提示（仅在浏览器支持且未安装时出现） -->
 <div class="install-hint" id="installHint">
-  <div class="ih-txt"><b>装到桌面</b>，离线也能用。</div>
+  <div class="ih-txt" id="ihTxt"><b>装到桌面</b>，离线也能用。</div>
   <button class="btn primary" id="installBtn">安装</button>
   <button class="ih-x" id="installX" aria-label="关闭">×</button>
 </div>
 
-<!-- PWA：注册 Service Worker（仅 http/https 生效；file:// 双击打开时自动跳过） -->
-<script>
-(function () {
-  var hint = document.getElementById('installHint');
-  var btn = document.getElementById('installBtn');
-  var x = document.getElementById('installX');
-  var deferred = null;
-  var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-
-  function hideHint() { if (hint) hint.classList.remove('show'); }
-
-  // 已经以独立窗口运行（装过了），什么也不必做
-  if (hint && !standalone) {
-    window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault();
-      deferred = e;
-      setTimeout(function () { hint.classList.add('show'); }, 1200);
-    });
-    window.addEventListener('appinstalled', hideHint);
-    if (btn) {
-      btn.addEventListener('click', function () {
-        if (!deferred) { hideHint(); return; }
-        deferred.prompt();
-        deferred.userChoice.then(function () { deferred = null; hideHint(); });
-      });
-    }
-    if (x) x.addEventListener('click', hideHint);
-  }
-
-  if (!('serviceWorker' in navigator)) return;
-  var proto = location.protocol;
-  if (proto !== 'http:' && proto !== 'https:') return;
-  var root = document.documentElement;
-  window.addEventListener('load', function () {
-    // updateViaCache:'none' 让浏览器每次绕过 HTTP 缓存检查 sw.js，改 VERSION 后能立刻发现新版本
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
-      .then(function () { return navigator.serviceWorker.ready; })
-      .then(function () { root.setAttribute('data-sw', 'ready'); })
-      .catch(function (e) {
-        root.setAttribute('data-sw', 'failed');
-        if (window.console) console.warn('[SMPS] Service Worker 注册失败（不影响使用）:', e);
-      });
-  });
-})();
-</script>
+<!-- 安装引导 + Service Worker 注册（见 assets/js/install.js） -->
+<script src="assets/js/install.js"></script>
 </body>
 </html>

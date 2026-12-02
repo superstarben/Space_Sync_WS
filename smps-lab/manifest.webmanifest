@@ -5,7 +5,7 @@
   "description": "开关电源学习与设计工作台：学习路径、拓扑图鉴、参数计算器、公式速查。完全离线，无网络请求。",
   "lang": "zh-CN",
   "dir": "ltr",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],

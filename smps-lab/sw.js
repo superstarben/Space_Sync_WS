@@ -10,7 +10,7 @@
  * 更新方式：改动任何资源后把 VERSION 改一个值（例如 v0.4.0 → v0.4.1），
  * 浏览器下次打开会发现 sw.js 变了 → 装新 SW → 重新预缓存 → 旧缓存删除。
  */
-const VERSION = 'smps-lab-v0.5.0';
+const VERSION = 'smps-lab-v0.5.1';
 
 const ASSETS = [
   './',
@@ -22,6 +22,7 @@ const ASSETS = [
   './assets/js/learn.js',
   './assets/js/sync.js',
   './assets/js/app.js',
+  './assets/js/install.js',
   './assets/img/icon-180.png',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',

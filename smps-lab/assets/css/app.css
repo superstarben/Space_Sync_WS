@@ -723,3 +723,17 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
   body { background: #fff; color: #000; }
   .card, .tbl-wrap { border-color: #bbb; box-shadow: none; break-inside: avoid; }
 }
+
+/* 手动安装指引：允许多行，给不同平台写清楚该点哪儿 */
+.install-hint.manual {
+  width: min(560px, calc(100% - 28px));
+  align-items: flex-start;
+  padding: 14px 16px;
+}
+.install-hint.manual .ih-txt {
+  white-space: normal;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.install-hint.manual .ih-txt b { color: var(--acc-text); font-weight: 600; }
+.install-hint.manual .btn { margin-top: 1px; }
