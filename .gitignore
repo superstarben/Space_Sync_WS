@@ -24,3 +24,6 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# 同步服务端的数据目录（含其他设备的作答记录，不进仓库）
+.smps-sync/
