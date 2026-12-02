@@ -737,3 +737,9 @@ svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
 }
 .install-hint.manual .ih-txt b { color: var(--acc-text); font-weight: 600; }
 .install-hint.manual .btn { margin-top: 1px; }
+
+/* 全屏：华为浏览器这类不支持安装的浏览器里，点一下就能去掉地址栏 */
+#fsBtn { font-size: 15px; line-height: 1; }
+html:fullscreen, html:-webkit-full-screen { background: var(--bg); }
+html:fullscreen .main, html:-webkit-full-screen .main { height: 100vh; overflow: auto; }
+.install-hint.manual .btn { display: none; }
